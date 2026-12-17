@@ -2578,25 +2578,33 @@ function applyRemote(raw){
  }
  report(auto?'AUTO':lines[0].slice(0,80));return true;
 }
-let nextApi=0;
+let confirmed=false,lastProbe='',nextCheck=0,earliest=0;
 async function read(url,api){
- const c=new AbortController(),timer=setTimeout(()=>c.abort(),7000);
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
  try{
  const r=await window.fetch(url,{cache:'no-store',signal:c.signal,credentials:'omit'});
- if(!r.ok)throw Error('HTTP '+r.status);
- let body=api?new TextDecoder().decode(Uint8Array.from(atob((await r.json()).content),ch=>ch.charCodeAt(0))):await r.text();
- if(/^\s*</.test(body)||!applyRemote(body))throw Error('Invalid headline');
+ if(!r.ok){
+ if(api&&(r.status===403||r.status===429))earliest=Math.max(Date.now()+120000,Number(r.headers.get('x-ratelimit-reset')||0)*1000||0);
+ throw Error('HTTP '+r.status);
+ }
+ const body=api?new TextDecoder().decode(Uint8Array.from(atob((await r.json()).content),ch=>ch.charCodeAt(0))):await r.text();
+ if(!body.trim()||/^\s*</.test(body))throw Error('Invalid headline');
+ return body.trim();
  }finally{clearTimeout(timer)}
 }
 async function poll(){
  try{
  const now=Date.now();
- let ok=false;
- if(now>=nextApi){
- nextApi=now+120000;
- try{await read('https://api.github.com/repos/texasnewsstudio/tns-broadcast-studio/contents/tns-headlines.txt?ref=main&t='+now,true);ok=true}catch{}
+ let probe=lastProbe;
+ if(confirmed&&now<nextCheck){
+ probe=await read(source+'?v='+now,false);
  }
- if(!ok)await read(source+'?v='+now,false);
+ if(now>=earliest&&(!confirmed||now>=nextCheck||probe!==lastProbe)){
+ earliest=now+20000;
+ const current=await read('https://api.github.com/repos/texasnewsstudio/tns-broadcast-studio/contents/tns-headlines.txt?ref=main&t='+now,true);
+ if(!applyRemote(current))throw Error('Invalid headline');
+ lastProbe=confirmed?probe:current;confirmed=true;nextCheck=now+180000;
+ }
  failures=0;
  }catch(e){failures=Math.min(2,failures+1);report('RETRYING • '+e.message)}
  finally{setTimeout(poll,15000*(1+failures))}
