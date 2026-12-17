@@ -2550,10 +2550,16 @@ const newClock=document.createElement('div');newClock.id='tns49Clock';newClock.i
 const lower49Settings={alertStrip:true,mode:'normal',tag:false,label:'NATIONAL REPORT',auto:true,headline:'TEXAS NEWS STUDIO • LIVE NEWS DESK',interval:15,rotate:true};try{Object.assign(lower49Settings,JSON.parse(localStorage.getItem('tns49LowerSettings')||'{}'))}catch(e){};
 const editor49=document.createElement('section');editor49.id='tns49Editor';editor49.hidden=true;editor49.innerHTML='<b>LOWER THIRD</b><label>Banner<select id="tns49Mode"><option value="normal">Regular news — white</option><option value="breaking">Breaking news — red</option></select></label><label><input type="checkbox" id="tns49ShowAlertStrip"> Show TNS Alert strip</label><label><input type="checkbox" id="tns49ShowTag"> Show optional category tab</label><label>Category<input id="tns49Label"></label><label><input type="checkbox" id="tns49Auto"> Follow existing automatic headlines</label><label>Manual headlines (one per line)<textarea id="tns49Manual" rows="10" style="width:100%;box-sizing:border-box;font:18px Arial;resize:vertical"></textarea></label><label><input type="checkbox" id="tns50Rotate"> Rotate manual headlines</label><label>Seconds per headline<input type="number" min="3" max="600" id="tns50Interval"></label><button id="tns50Prev" type="button">PREVIOUS</button> <button id="tns50Next" type="button">NEXT</button> <span id="tns50Count"></span><br><label>Headline maximum font size (px) <input id="tns49FontSize" type="number" min="20" max="160" value="100" style="width:85px"></label><button id="tns49Save">SAVE & CLOSE</button>';stage.appendChild(editor49);
 const q49=id=>document.getElementById(id);q49('tns49ShowAlertStrip').checked=lower49Settings.alertStrip!==false;q49('tns49Mode').value=lower49Settings.mode;q49('tns49ShowTag').checked=lower49Settings.tag;q49('tns49Label').value=lower49Settings.label;q49('tns49Auto').checked=lower49Settings.auto;q49('tns49Manual').value=lower49Settings.headline;q49('tns50Rotate').checked=lower49Settings.rotate;q49('tns50Interval').value=lower49Settings.interval;q49('tns49FontSize').value=lower49Settings.fontSize||100;let index50=0,last50=Date.now();function list50(){return String(lower49Settings.headline||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}function step50(n){const a=list50();if(a.length)index50=(index50+n+a.length)%a.length;last50=Date.now();paint49()}q49('tns50Prev').onclick=()=>step50(-1);q49('tns50Next').onclick=()=>step50(1);
-let fitKey49='';document.fonts?.addEventListener('loadingdone',()=>fitKey49='');function paint49(){newLower.classList.toggle('tns12NoAlert',lower49Settings.alertStrip===false);newLower.classList.toggle('breaking',lower49Settings.mode==='breaking');q49('tns49Tag').hidden=!lower49Settings.tag;const tag53=q49('tns49Tag'),label53=String(lower49Settings.label||'').toUpperCase().trim();if(tag53.dataset.label!==label53){tag53.dataset.label=label53;const words=label53.split(/\s+/);const last=words.length>1?words.pop():'';tag53.replaceChildren(document.createTextNode(words.join(' ')+(last?' ':'')));if(last){const accent=document.createElement('span');accent.textContent=last;tag53.appendChild(accent);}}const old=q49('lowerHeadline');const text=q49('tns49Text');const a=list50();if(index50>=a.length)index50=0;if(!lower49Settings.auto&&lower49Settings.rotate&&a.length>1&&Date.now()-last50>=Math.max(3,Number(lower49Settings.interval)||15)*1000){index50=(index50+1)%a.length;last50=Date.now()}q49('tns50Count').textContent=lower49Settings.auto?'Automatic feed':`${a.length?index50+1:0} / ${a.length}`;const value=(lower49Settings.auto&&old?.textContent.trim()?old.textContent:(a[index50]||'')).toUpperCase();if(text.textContent!==value)text.textContent=value;const copy=text.parentElement,cs=getComputedStyle(copy),h=copy.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-6;let n=Math.min(Number(q49('tns49FontSize').value)||100,Math.floor(h/1.02));const key=[value,h,n,copy.clientWidth,lower49Settings.mode,lower49Settings.tag,text.style.fontFamily,text.style.fontWeight].join('|');if(key===fitKey49)return;fitKey49=key;text.style.maxHeight='none';text.style.lineHeight='1.02';let lo=8,hi=Math.max(8,n);while(lo<hi){const mid=Math.ceil((lo+hi)/2);text.style.fontSize=mid+'px';if(text.scrollHeight>h||text.scrollWidth>text.clientWidth+1)hi=mid-1;else lo=mid}text.style.fontSize=lo+'px';}paint49();setInterval(paint49,1000);
+let remote49=null;let fitKey49='';document.fonts?.addEventListener('loadingdone',()=>fitKey49='');function paint49(){newLower.classList.toggle('tns12NoAlert',lower49Settings.alertStrip===false);newLower.classList.toggle('breaking',remote49?remote49.breaking:lower49Settings.mode==='breaking');q49('tns49Tag').hidden=!lower49Settings.tag;const tag53=q49('tns49Tag'),label53=String(lower49Settings.label||'').toUpperCase().trim();if(tag53.dataset.label!==label53){tag53.dataset.label=label53;const words=label53.split(/\s+/);const last=words.length>1?words.pop():'';tag53.replaceChildren(document.createTextNode(words.join(' ')+(last?' ':'')));if(last){const accent=document.createElement('span');accent.textContent=last;tag53.appendChild(accent);}}const old=q49('lowerHeadline');const text=q49('tns49Text');const a=remote49?remote49.lines:list50();const follow=remote49?remote49.auto:lower49Settings.auto;
+if(remote49)index50=Math.floor(Math.max(0,Date.now()-remote49.start)/15000)%a.length;if(index50>=a.length)index50=0;if(!remote49&&!follow&&lower49Settings.rotate&&a.length>1&&Date.now()-last50>=Math.max(3,Number(lower49Settings.interval)||15)*1000){index50=(index50+1)%a.length;last50=Date.now()}q49('tns50Count').textContent=follow?'Automatic feed':`${a.length?index50+1:0} / ${a.length}`;const value=(follow&&old?.textContent.trim()?old.textContent:(a[index50]||'')).toUpperCase();if(text.textContent!==value)text.textContent=value;const copy=text.parentElement,cs=getComputedStyle(copy),h=copy.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-6;let n=Math.min(Number(q49('tns49FontSize').value)||100,Math.floor(h/1.02));const key=[value,h,n,copy.clientWidth,lower49Settings.mode,lower49Settings.tag,text.style.fontFamily,text.style.fontWeight].join('|');if(key===fitKey49)return;fitKey49=key;text.style.maxHeight='none';text.style.lineHeight='1.02';let lo=8,hi=Math.max(8,n);while(lo<hi){const mid=Math.ceil((lo+hi)/2);text.style.fontSize=mid+'px';if(text.scrollHeight>h||text.scrollWidth>text.clientWidth+1)hi=mid-1;else lo=mid}text.style.fontSize=lo+'px';}paint49();setInterval(paint49,1000);
 ;(()=>{
 const source='https://raw.githubusercontent.com/texasnewsstudio/tns-broadcast-studio/main/tns-headlines.txt';
 let previous='',failures=0;
+const status=document.createElement('div');
+status.style.cssText='display:block;font: bold 15px Arial;color:#fff;background:#17344a;padding:6px;overflow-wrap:anywhere';
+status.textContent='GITHUB • CONNECTING';
+editor49.prepend(status);
+function report(note){status.textContent='GITHUB • '+note+' • '+new Date().toLocaleTimeString()}
 function applyRemote(raw){
  if(!raw.trim()||raw.length>12000||raw.includes('\0'))return;
  const lines=raw.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -2563,25 +2569,42 @@ function applyRemote(raw){
  if(!lines.length||lines.length>50||lines.some(x=>x.length>500))return;
  const headline=auto?'':lines.join('\n');
  const key=JSON.stringify([auto,breaking,headline]);
- if(previous===key)return;
- Object.assign(lower49Settings,{auto,mode:breaking?'breaking':'normal',headline,rotate:true,interval:15});
- q49('tns49Auto').checked=auto;q49('tns49Mode').value=lower49Settings.mode;
- q49('tns49Manual').value=headline;q49('tns50Rotate').checked=true;q49('tns50Interval').value=15;
- index50=0;last50=Date.now();paint49();previous=key;
+ if(previous!==key){
+  remote49={auto,lines,breaking,start:Date.now()};
+  for(const id of ['tns49Auto','tns49Manual','tns50Rotate','tns50Interval','tns49Mode'])q49(id).disabled=true;
+  q49('tns49Auto').checked=auto;q49('tns49Mode').value=breaking?'breaking':'normal';
+  q49('tns49Manual').value=headline;q49('tns50Rotate').checked=true;q49('tns50Interval').value=15;
+  paint49();previous=key;
+ }
+ report(auto?'AUTO':lines[0].slice(0,80));return true;
+}
+let nextApi=0;
+async function read(url,api){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),7000);
+ try{
+ const r=await window.fetch(url,{cache:'no-store',signal:c.signal,credentials:'omit'});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ let body=api?new TextDecoder().decode(Uint8Array.from(atob((await r.json()).content),ch=>ch.charCodeAt(0))):await r.text();
+ if(/^\s*</.test(body)||!applyRemote(body))throw Error('Invalid headline');
+ }finally{clearTimeout(timer)}
 }
 async function poll(){
- const c=new AbortController(),timer=setTimeout(()=>c.abort(),9000);
  try{
- const r=await fetch(source+'?v='+Math.floor(Date.now()/15000),{cache:'no-store',signal:c.signal,credentials:'omit'});
- if(!r.ok)throw Error('Headline file unavailable');
- const body=await r.text();if(/^\s*</.test(body))throw Error('Unexpected response');
- applyRemote(body);failures=0;
- }catch(e){failures=Math.min(3,failures+1)}
- finally{clearTimeout(timer);setTimeout(poll,15000*(1+failures))}
+ const now=Date.now();
+ let ok=false;
+ if(now>=nextApi){
+ nextApi=now+120000;
+ try{await read('https://api.github.com/repos/texasnewsstudio/tns-broadcast-studio/contents/tns-headlines.txt?ref=main&t='+now,true);ok=true}catch{}
+ }
+ if(!ok)await read(source+'?v='+now,false);
+ failures=0;
+ }catch(e){failures=Math.min(2,failures+1);report('RETRYING • '+e.message)}
+ finally{setTimeout(poll,15000*(1+failures))}
 }
 const link=document.createElement('a');link.href='https://github.com/texasnewsstudio/tns-broadcast-studio/edit/main/tns-headlines.txt';link.target='_blank';link.rel='noopener noreferrer';link.textContent='EDIT LIVE HEADLINES ON GITHUB';link.style.cssText='display:block;background:#16488b;color:white;padding:8px;font:bold 15px Arial';editor49.prepend(link);
 poll();
 })();
+
 
 editor49.addEventListener('input',e=>{if(e.target.id==='tns49Manual'){index50=0;q49('tns49Auto').checked=false}last50=Date.now();Object.assign(lower49Settings,{alertStrip:q49('tns49ShowAlertStrip').checked,fontSize:Math.max(20,Math.min(160,Number(q49('tns49FontSize').value)||100)),mode:q49('tns49Mode').value,tag:q49('tns49ShowTag').checked,label:q49('tns49Label').value,auto:q49('tns49Auto').checked,headline:q49('tns49Manual').value,rotate:q49('tns50Rotate').checked,interval:Math.max(3,Math.min(600,Number(q49('tns50Interval').value)||15))});paint49();try{localStorage.setItem('tns49LowerSettings',JSON.stringify(lower49Settings))}catch(e){}});editor49.addEventListener('keydown',e=>e.stopPropagation());q49('tns49Save').onclick=()=>editor49.hidden=true;
 const info51=document.createElement('div');info51.id='tns51Info';info51.innerHTML='<div class="info51head">WEATHER</div><div class="info51body"><span class="info51number">—</span><div class="info51details"><b>Loading data</b><small>NWS</small></div></div>';stage.appendChild(info51);
